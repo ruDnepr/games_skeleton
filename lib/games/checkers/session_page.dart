@@ -594,7 +594,7 @@ class _CheckersSessionPageState extends State<CheckersSessionPage>
   }
 
   bool get flipped =>
-      widget.mode != GameMode.local && controller.humanColor == Side.black;
+      controller.mode != GameMode.local && controller.humanColor == Side.black;
 
   Future<void> _showError() async {
     await showDianaDialog<bool>(

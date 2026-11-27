@@ -1148,8 +1148,7 @@ class PlayerPanel extends StatelessWidget {
                 )
               else
                 _Badge(
-                  label:
-                      '${player.closedCount}/${winMode == WinMode.row ? 5 : 15}',
+                  label: '${player.closedCount}/15',
                   background: const Color(0xFFEFE8FB),
                   color: purple,
                 ),
