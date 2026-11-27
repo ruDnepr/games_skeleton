@@ -105,7 +105,8 @@ class CheckersVariantPage extends StatelessWidget {
         variantKey(variant),
       );
       if (!context.mounted) return;
-      Navigator.of(context).maybePop();
+      // Возвращаем выбранный вариант — preNetwork продолжит жеребьёвкой.
+      Navigator.of(context).pop(variant);
       return;
     }
     await Navigator.of(context).push(

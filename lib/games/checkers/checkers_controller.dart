@@ -96,7 +96,11 @@ class CheckersController extends ChangeNotifier {
        rules = GameRules.forVariant(variant) as StandardRules {
     if (network != null) {
       mode = GameMode.network;
-      humanColor = isHost ? Side.white : Side.black;
+      // Хост выбирает цвет жеребьёвкой перед созданием игры; результат
+      // уезжает в рукопожатие как hostSide. Клиент получает противоположный.
+      final hostSideStr = network!.lobby.hostSide;
+      final hostSide = hostSideStr == 'black' ? Side.black : Side.white;
+      humanColor = isHost ? hostSide : hostSide.opponent;
       _networkSub = network!.service.events.listen(_onNetworkMessage);
     }
     state = initialState ?? GameState.initial(variant);
