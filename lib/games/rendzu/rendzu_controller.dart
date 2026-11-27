@@ -35,6 +35,11 @@ class RendzuController extends ChangeNotifier {
   }) : isHost = network?.isHost ?? false {
     if (network != null) {
       mode = RendzuMode.network;
+      // Хост выбирает цвет до создания сетевой игры; результат уезжает в
+      // рукопожатие как hostSide. Клиент получает противоположный.
+      final hostSideStr = network!.lobby.hostSide;
+      final hostColor = hostSideStr == 'white' ? StoneColor.white : StoneColor.black;
+      playerSide = isHost ? hostColor : hostColor.opponent;
       _networkSub = network!.service.events.listen(_onNetworkEvent);
     }
     _resetBoard();

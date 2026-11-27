@@ -18,12 +18,12 @@ const rendzuDefaultRuleset = 'renju';
 /// Значение по умолчанию для размера доски в сетевой игре — 9×9.
 const rendzuDefaultBoardSize = 'small9';
 
-/// Что игра рассказывает сопернику о себе в рукопожатии. Для рэндзю это два
-/// переключателя отображения (подсказки и подсветка паттернов) и выбранные
-/// хостом набор правил и размер доски. Каждое устройство рисует по своим
-/// настройкам, но карта проверяется, чтобы чужое лобби не пустило в партию
-/// неразборчивые данные. Цвет в сети фиксирован: хост играет чёрными и ходит
-/// первым — так же, как белые в нардах.
+/// Ключ, под которым хранится выбранный хостом цвет для сетевой игры.
+const rendzuHostSideKey = 'hostSide';
+
+/// Что игра рассказывает сопернику о себе в рукопожатии. Для рэндзю это
+/// переключатели отображения, выбранные хостом набор правил, размер доски
+/// и цвет.
 Map<String, Object?> rendzuOptions(SettingsController settings) => {
       'hints': settings.flag(rendzuGameId, 'hints'),
       'patternHighlight': settings.flag(rendzuGameId, 'patternHighlight'),
@@ -37,6 +37,11 @@ Map<String, Object?> rendzuOptions(SettingsController settings) => {
         rendzuBoardSizeKey,
         rendzuDefaultBoardSize,
       ),
+      'hostSide': settings.gameString(
+        rendzuGameId,
+        rendzuHostSideKey,
+        'black',
+      ),
     };
 
 /// Опции рэндзю после разбора. Только то, что игра умеет.
@@ -46,6 +51,7 @@ class RendzuOptions {
     required this.patternHighlight,
     required this.ruleset,
     required this.boardSize,
+    required this.hostSide,
   });
   final bool hints;
   final bool patternHighlight;
@@ -57,18 +63,24 @@ class RendzuOptions {
   /// `'small9'` или `'standard15'`.
   final String boardSize;
 
+  /// `'black'` или `'white'`. Хост выбирает цвет до создания сетевой игры.
+  final String hostSide;
+
   Ruleset get rulesetEnum =>
       ruleset == 'renju' ? Ruleset.renju : Ruleset.gomoku;
 
   BoardSize get boardSizeEnum =>
       boardSize == 'standard15' ? BoardSize.standard15 : BoardSize.small9;
+
+  StoneColor get hostColor =>
+      hostSide == 'white' ? StoneColor.white : StoneColor.black;
 }
 
 /// Разбирает опции соперника и бросает [FormatException] на чужое: неизвестные
 /// ключи, недостающие ключи, неверные типы. Транспорт зовёт это до начала
 /// партии, так что чужая игра или чужие данные отказываются у двери.
 RendzuOptions rendzuParseOptions(Map<String, Object?> options) {
-  const allowed = {'hints', 'patternHighlight', 'ruleset', 'boardSize'};
+  const allowed = {'hints', 'patternHighlight', 'ruleset', 'boardSize', 'hostSide'};
   final unknown = options.keys.where((key) => !allowed.contains(key)).toList();
   if (unknown.isNotEmpty) {
     throw FormatException('Чужие настройки игры: ${unknown.join(', ')}');
@@ -77,6 +89,7 @@ RendzuOptions rendzuParseOptions(Map<String, Object?> options) {
   final patternHighlight = options['patternHighlight'];
   final ruleset = options['ruleset'];
   final boardSize = options['boardSize'];
+  final hostSide = options['hostSide'];
   if (hints is! bool || patternHighlight is! bool) {
     throw const FormatException('Настройки игры не распознаны');
   }
@@ -87,11 +100,15 @@ RendzuOptions rendzuParseOptions(Map<String, Object?> options) {
       (boardSize != 'small9' && boardSize != 'standard15')) {
     throw const FormatException('Настройки игры не распознаны: размер доски');
   }
+  if (hostSide is! String || (hostSide != 'black' && hostSide != 'white')) {
+    throw const FormatException('Настройки игры не распознаны: цвет хоста');
+  }
   return RendzuOptions(
     hints: hints,
     patternHighlight: patternHighlight,
     ruleset: ruleset,
     boardSize: boardSize,
+    hostSide: hostSide,
   );
 }
 
@@ -113,7 +130,7 @@ void rendzuValidateMove(Map<String, Object?> move) {
 }
 
 /// Сообщение `move` для отправки. Формат упрощённый: точка «развёрнута», номер
-/// хода опущен — он выводится из длины истории на принимающей стороне.
+/// хода опущён — он выводится из длины истории на принимающей стороне.
 Map<String, Object?> moveToJson(Point point, StoneColor color) => {
       'x': point.x,
       'y': point.y,

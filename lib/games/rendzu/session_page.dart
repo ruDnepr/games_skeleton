@@ -64,6 +64,7 @@ class RendzuNetworkSetupPage extends StatefulWidget {
 class _RendzuNetworkSetupPageState extends State<RendzuNetworkSetupPage> {
   late Ruleset _ruleset;
   late BoardSize _boardSize;
+  late StoneColor _hostColor;
 
   @override
   void initState() {
@@ -72,10 +73,13 @@ class _RendzuNetworkSetupPageState extends State<RendzuNetworkSetupPage> {
         .gameString(rendzuGameId, rendzuRulesetKey, rendzuDefaultRuleset);
     final storedBoard = widget.settings
         .gameString(rendzuGameId, rendzuBoardSizeKey, rendzuDefaultBoardSize);
+    final storedSide = widget.settings
+        .gameString(rendzuGameId, rendzuHostSideKey, 'black');
     _ruleset = storedRuleset == 'renju' ? Ruleset.renju : Ruleset.gomoku;
     _boardSize = storedBoard == 'standard15'
         ? BoardSize.standard15
         : BoardSize.small9;
+    _hostColor = storedSide == 'white' ? StoneColor.white : StoneColor.black;
   }
 
   @override
@@ -110,11 +114,23 @@ class _RendzuNetworkSetupPageState extends State<RendzuNetworkSetupPage> {
               value: _boardSize,
               onChanged: (b) => setState(() => _boardSize = b),
             ),
+            const SizedBox(height: 14),
+            const Text(
+              'Твой цвет',
+              style: TextStyle(fontWeight: FontWeight.w900, color: ink),
+            ),
+            const SizedBox(height: 8),
+            _HostColorRow(
+              value: _hostColor,
+              onChanged: (c) => setState(() => _hostColor = c),
+            ),
             const SizedBox(height: 26),
             BigButton(
               key: const Key('rendzu-network-next'),
               title: 'К сетевой игре',
-              subtitle: 'Хост играет чёрными и ходит первым',
+              subtitle: _hostColor == StoneColor.black
+                  ? 'Ты играешь чёрными и ходишь первым'
+                  : 'Ты играешь белыми',
               icon: Icons.wifi_rounded,
               onPressed: () => _next(context),
             ),
@@ -133,8 +149,12 @@ class _RendzuNetworkSetupPageState extends State<RendzuNetworkSetupPage> {
       rendzuBoardSizeKey,
       _boardSize == BoardSize.standard15 ? 'standard15' : 'small9',
     );
+    await widget.settings.setGameString(
+      rendzuGameId,
+      rendzuHostSideKey,
+      _hostColor == StoneColor.white ? 'white' : 'black',
+    );
     if (!context.mounted) return;
-    // Выбор сделан — возвращаемся, чтобы открылось сетевое лобби.
     Navigator.of(context).maybePop();
   }
 }
@@ -302,6 +322,35 @@ class _RulesetRow extends StatelessWidget {
               desc: 'С запретами для чёрных',
               selected: value == Ruleset.renju,
               onTap: () => onChanged(Ruleset.renju),
+            ),
+          ),
+        ],
+      );
+}
+
+class _HostColorRow extends StatelessWidget {
+  const _HostColorRow({required this.value, required this.onChanged});
+  final StoneColor value;
+  final ValueChanged<StoneColor> onChanged;
+
+  @override
+  Widget build(BuildContext context) => Row(
+        children: [
+          Expanded(
+            child: _ChoiceChip(
+              label: 'Чёрные',
+              desc: 'Ходишь первым',
+              selected: value == StoneColor.black,
+              onTap: () => onChanged(StoneColor.black),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: _ChoiceChip(
+              label: 'Белые',
+              desc: 'Ходишь вторым',
+              selected: value == StoneColor.white,
+              onTap: () => onChanged(StoneColor.white),
             ),
           ),
         ],
